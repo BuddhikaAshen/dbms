@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADBMS Study Site</title>
+<meta name="claude:search" content="A study website for an advanced database management systems exam. It has topic lessons in plain language with memory tricks and SQL Server examples, flashcards that flip, a multiple choice quiz with a score, and a quick SQL cheat sheet. Progress ticks are remembered in the browser. Also called a DBMS revision site or SQL exam prep.">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1f2328;--mute:#667085;--line:#e3e0d8;--accent:#2f6fed;--accent-ink:#fff;--soft:#e8efff;--good:#1a7f4b;--goodbg:#e3f5ea;--bad:#b42318;--badbg:#fde7e4;--trick:#fff4d6;--code:#16191f;--codeink:#e6edf3}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1d2026;--ink:#e8eaed;--mute:#9aa3af;--line:#30343c;--accent:#6b9bff;--accent-ink:#0b1020;--soft:#212c47;--good:#5fd39a;--goodbg:#173326;--bad:#ff8b7e;--badbg:#3a1d1a;--trick:#3a3014;--code:#0d0f13}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2,h3{line-height:1.25;margin:0 0 .5em}
+button{font:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.15rem;margin:0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:transparent;color:var(--ink);padding:6px 14px;border-radius:999px}
+.tabs button[aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.prog{margin-left:auto;font-size:.85rem;color:var(--mute);min-width:150px}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;width:0;background:var(--good);transition:width .3s}
+</style>
+<header>
+  <h1>ADBMS Study Site</h1>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" data-view="learn" aria-selected="true">Learn</button>
+    <button role="tab" data-view="cards" aria-selected="false">Flashcards</button>
+    <button role="tab" data-view="quiz" aria-selected="false">Quiz</button>
+    <button role="tab" data-view="sheet" aria-selected="false">SQL cheat sheet</button>
+  </nav>
+  <div class="prog"><span id="progText">0 of 14 topics done</span><div class="bar"><i id="progBar"></i></div></div>
+</header>
+
+<style>
+main{max-width:1100px;margin:0 auto;padding:20px 18px 80px}
+.view{display:none}.view.on{display:block}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}}
+.toc{position:sticky;top:78px;align-self:start;max-height:calc(100vh - 100px);overflow:auto}
+@media(max-width:800px){.toc{position:static;max-height:none}}
+.toc button{display:flex;width:100%;gap:8px;text-align:left;border:0;background:transparent;color:var(--ink);padding:8px 10px;border-radius:8px}
+.toc button:hover{background:var(--soft)}
+.toc button.cur{background:var(--soft);font-weight:600}
+.toc .tick{width:18px;flex:none;color:var(--good)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.lead{font-size:1.1rem}
+.sec{margin-top:18px}
+.sec h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.card ul{margin:0;padding-left:1.2em}.card li{margin:.3em 0}
+.trick{background:var(--trick);border-radius:10px;padding:12px 14px;margin-top:18px}
+pre{background:var(--code);color:var(--codeink);padding:14px;border-radius:10px;overflow:auto;font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:8px 0}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--soft);padding:1px 5px;border-radius:5px}
+.nav2{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 16px;border-radius:10px}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.done{background:var(--goodbg);color:var(--good);border-color:var(--good)}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+.tw{overflow-x:auto}
+</style>
+<main>
+<section id="learn" class="view on">
+  <div class="layout">
+    <aside class="toc card" id="toc" aria-label="Topics"></aside>
+    <article class="card" id="lesson"></article>
+  </div>
+</section>
+
+<style>
+.fc-wrap{max-width:640px;margin:0 auto;text-align:center}
+.fc{perspective:900px;height:260px;margin:14px 0}
+.fc-in{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+.fc.flip .fc-in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;background:var(--card);border:1px solid var(--line);border-radius:16px;display:flex;align-items:center;justify-content:center;padding:26px;font-size:1.2rem;overflow:auto}
+.face.back{transform:rotateY(180deg);background:var(--soft);font-size:1.05rem;text-align:left}
+.fc-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.hint{color:var(--mute);font-size:.9rem}
+</style>
+<section id="cards" class="view">
+  <div class="fc-wrap">
+    <h2>Flashcards</h2>
+    <div class="hint" id="fcCount"></div>
+    <div class="fc" id="fc" role="button" tabindex="0" aria-label="Flip card"><div class="fc-in"><div class="face front" id="fcQ"></div><div class="face back" id="fcA"></div></div></div>
+    <div class="fc-row">
+      <button class="btn" id="fcPrev">Previous</button>
+      <button class="btn pri" id="fcFlip">Flip</button>
+      <button class="btn" id="fcNext">Next</button>
+      <button class="btn" id="fcShuf">Shuffle</button>
+    </div>
+    <p class="hint">Tip: space flips the card, arrow keys move.</p>
+  </div>
+</section>
+
+<style>
+.qwrap{max-width:720px;margin:0 auto}
+.q{margin-bottom:16px}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:11px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt.ok{background:var(--goodbg);border-color:var(--good)}
+.opt.no{background:var(--badbg);border-color:var(--bad)}
+.why{margin-top:10px;padding:10px 12px;background:var(--soft);border-radius:10px;font-size:.95rem}
+.score{font-size:1.4rem;font-weight:700}
+</style>
+<section id="quiz" class="view">
+  <div class="qwrap">
+    <h2>Quiz</h2>
+    <div class="card" id="qbox"></div>
+  </div>
+</section>
+
+<section id="sheet" class="view">
+  <h2>SQL cheat sheet (SQL Server / T-SQL)</h2>
+  <div id="sheetBox"></div>
+</section>
+</main>
+
+<script>
+// ---------- DATA ----------
+var TOPICS=[
+{t:"Database, DBMS and the 3-schema architecture",
+ s:"A database (DB) is an organised collection of related data. A DBMS is the software that stores, protects and lets you query that data, for example SQL Server, Oracle or MySQL. Think of the DB as a library's books and the DBMS as the librarian.",
+ p:["<b>External level</b>: what each user sees (views).","<b>Conceptual level</b>: the whole logical design (tables, keys, constraints).","<b>Internal level</b>: how data is physically stored (files, indexes).","<b>Logical data independence</b>: change the conceptual schema without breaking user views.","<b>Physical data independence</b>: change storage without changing the conceptual schema."],
+ m:"E-C-I = Eyes (users), Concept (design), Inside (disk). Outside to inside.",
+ c:null},
+{t:"Operational database vs data warehouse",
+ s:"An operational database runs the daily business (orders, payments). A data warehouse collects history from many operational systems so managers can analyse trends.",
+ p:["<b>OLTP</b> (operational): many small, fast inserts and updates, current data, normalised.","<b>OLAP</b> (warehouse): few big read queries, historical data, often denormalised.","<b>Data mart</b>: a small warehouse for one department.","<b>Data mining</b>: finding hidden patterns in large data (for example association rules)."],
+ m:"OLTP = Transactions today. OLAP = Analysis over all time.",
+ c:null},
+{t:"Keys and integrity constraints",
+ s:"Keys identify rows and link tables. Constraints are rules that keep the data correct.",
+ p:["<b>Super key</b>: any set of columns that is unique.","<b>Candidate key</b>: a minimal super key (nothing can be removed).","<b>Primary key</b>: the candidate key you choose. Unique and NOT NULL.","<b>Foreign key</b>: a column that points to a primary key in another table.","<b>Composite key</b>: a key made of two or more columns.","<b>Entity integrity</b>: primary key is never NULL.","<b>Referential integrity</b>: a foreign key value must exist in the parent table (or be NULL).","<b>Domain integrity</b>: values must fit the type and rules (CHECK, DEFAULT)."],
+ m:"Super is the biggest club, Candidate is the shortlist, Primary is the winner.",
+ c:"CREATE TABLE Enrollment (\n  StudentID INT,\n  CourseID  INT,\n  Grade     CHAR(1) CHECK (Grade IN ('A','B','C','D','F')),\n  PRIMARY KEY (StudentID, CourseID),            -- composite key\n  FOREIGN KEY (StudentID) REFERENCES Student(StudentID)\n);"},
+{t:"ER and EER modelling",
+ s:"An ER diagram is a drawing of the data before you build tables: things (entities), their details (attributes) and how they connect (relationships). EER adds specialization and generalization.",
+ p:["<b>Attribute types</b>: simple, composite (Name = First + Last), multivalued (phone numbers), derived (Age from DOB), key.","<b>Cardinality</b>: 1:1, 1:M, M:N.","<b>Participation</b>: total (must take part, double line) or partial (may take part).","<b>Weak entity</b>: no key of its own, depends on an owner (Dependent of Employee). Uses a partial key.","<b>Specialization</b>: split a type into subtypes (Employee into Manager, Clerk). <b>Generalization</b> is the reverse.","<b>Constraints on subtypes</b>: disjoint (only one subtype) or overlapping (several); total (every member in a subtype) or partial."],
+ m:"Disjoint = 'd' only one; overlapping = 'o' can be many. Total = Everyone, partial = Some.",
+ c:null},
+{t:"Mapping ER to tables",
+ s:"Turn the diagram into tables with fixed rules.",
+ p:["<b>Strong entity</b>: one table; its key becomes the primary key.","<b>Composite attribute</b>: keep only its simple parts as columns.","<b>Multivalued attribute</b>: a new table with the owner's key plus the value.","<b>1:1</b>: put the foreign key on either side (prefer the total participation side).","<b>1:M</b>: put the foreign key on the 'many' side.","<b>M:N</b>: a new table holding both keys; together they form the composite primary key.","<b>Weak entity</b>: a table whose primary key = owner's key + its partial key."],
+ m:"One-to-Many: the Many side carries the FK (a child holds the parent's phone number). Many-to-Many needs a Middle table.",
+ c:null},
+{t:"Normalization",
+ s:"Normalization splits tables to remove repeated data, so updates, inserts and deletes do not cause errors (anomalies).",
+ p:["<b>1NF</b>: every cell holds one atomic value; no repeating groups.","<b>2NF</b>: 1NF plus no partial dependency (a non-key column depending on only part of a composite key).","<b>3NF</b>: 2NF plus no transitive dependency (non-key depends on another non-key).","<b>BCNF</b>: every determinant is a candidate key.","Example: Student(ID, Name, DeptID, DeptName). DeptName depends on DeptID, not ID, so move Dept to its own table."],
+ m:"'The key, the whole key, and nothing but the key.' 2NF = whole key, 3NF = nothing but the key.",
+ c:null},
+{t:"SQL families: DDL, DML, DCL, TCL",
+ s:"SQL commands fall into groups by what they do.",
+ p:["<b>DDL</b> (structure): CREATE, ALTER, DROP, TRUNCATE.","<b>DML</b> (data): INSERT, UPDATE, DELETE, SELECT.","<b>DCL</b> (permissions): GRANT, REVOKE.","<b>TCL</b> (transactions): COMMIT, ROLLBACK, SAVEPOINT.","<b>DELETE vs TRUNCATE vs DROP</b>: DELETE removes chosen rows (can use WHERE, logged, can roll back). TRUNCATE removes all rows fast and keeps the table. DROP removes the whole table."],
+ m:"DDL = Design, DML = Move data, DCL = Control access, TCL = Transaction control. D-D-C-T.",
+ c:"CREATE TABLE Student (ID INT PRIMARY KEY, Name VARCHAR(50), Marks INT);\nALTER TABLE Student ADD Email VARCHAR(80);\nINSERT INTO Student (ID, Name, Marks) VALUES (1, 'Amaya', 78);\nUPDATE Student SET Marks = 85 WHERE ID = 1;\nDELETE FROM Student WHERE ID = 1;\nGRANT SELECT ON Student TO user1;\nREVOKE SELECT ON Student FROM user1;"},
+{t:"SELECT, filters, GROUP BY and aggregates",
+ s:"SELECT reads data. You write it in one order but SQL runs it in another.",
+ p:["Written order: SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY.","Run order: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY.","<b>WHERE</b> filters rows before grouping. <b>HAVING</b> filters groups after grouping.","Filters: LIKE (% any text, _ one character), IN, BETWEEN, IS NULL, DISTINCT, TOP.","Aggregates: COUNT, SUM, AVG, MIN, MAX. They ignore NULL, except COUNT(*).","In SQL Server, AVG of an INT column returns an INT. Use AVG(Marks * 1.0) for decimals."],
+ m:"'Funny Waiters Get Hungry Sometimes Overnight' = From, Where, Group, Having, Select, Order.",
+ c:"SELECT DeptID, COUNT(*) AS Students, AVG(Marks * 1.0) AS AvgMarks\nFROM Student\nWHERE Marks >= 40            -- rows first\nGROUP BY DeptID\nHAVING COUNT(*) > 2          -- groups after\nORDER BY AvgMarks DESC;"},
+{t:"Joins, set operators and subqueries",
+ s:"Joins combine columns from tables. Set operators stack results. Subqueries put one query inside another.",
+ p:["<b>INNER JOIN</b>: only matching rows.","<b>LEFT JOIN</b>: all left rows plus matches (NULL if none). <b>RIGHT JOIN</b> mirrors it. <b>FULL JOIN</b>: all rows from both.","<b>CROSS JOIN</b>: every row with every row (m x n).","<b>Self join</b>: a table joined to itself using two aliases.","<b>UNION</b> removes duplicates, <b>UNION ALL</b> keeps them, <b>INTERSECT</b> common rows, <b>EXCEPT</b> rows in the first only.","Set operators need the same number of columns with compatible types.","<b>Subquery</b>: use = for one value, IN for a list, EXISTS to test for rows. A correlated subquery uses the outer row and runs per row."],
+ m:"Left join = 'Keep my left friends even with no match.' Anti-join trick: LEFT JOIN ... WHERE right.id IS NULL finds rows with no match.",
+ c:"-- students with no department\nSELECT s.Name\nFROM Student s LEFT JOIN Department d ON s.DeptID = d.DeptID\nWHERE d.DeptID IS NULL;\n\n-- highest mark using a subquery\nSELECT Name FROM Student\nWHERE Marks = (SELECT MAX(Marks) FROM Student);"},
+{t:"Stored procedures and functions",
+ s:"Both are saved blocks of SQL code. A procedure does a job. A function returns a value you can use inside a query.",
+ p:["<b>Procedure</b>: run with EXEC; can take OUTPUT parameters; can INSERT/UPDATE/DELETE; can use transactions and TRY...CATCH.","<b>Scalar function</b>: returns one value; call it inside SELECT as dbo.Name(args).","<b>Inline table-valued function</b>: RETURNS TABLE AS RETURN (SELECT ...). One statement.","<b>Multi-statement table-valued function</b>: declares a table variable, fills it, returns it.","Functions cannot change data in real tables and cannot use OUTPUT parameters.","Oracle uses CREATE OR REPLACE and := for assignment."],
+ m:"Procedure = Performs, Function = Fetches a value.",
+ c:"CREATE FUNCTION dbo.GetBill (@Price DECIMAL(10,2), @Qty INT)\nRETURNS DECIMAL(10,2)\nAS BEGIN\n  RETURN @Price * @Qty;\nEND;\nGO\nSELECT dbo.GetBill(2500, 3);   -- 7500.00\n\nCREATE PROCEDURE CountPassed @Total INT OUTPUT\nAS BEGIN\n  SELECT @Total = COUNT(*) FROM Student WHERE Marks >= 40;\nEND;\nGO\nDECLARE @n INT;\nEXEC CountPassed @n OUTPUT;\nSELECT @n;"},
+{t:"Scalar functions (user-defined)",
+ s:"A scalar function takes inputs and gives back exactly one value (a number, text or date). You can use it anywhere a normal value fits: in SELECT, WHERE, or a computed column.",
+ p:["Shape: CREATE FUNCTION dbo.Name (@param TYPE) RETURNS TYPE AS BEGIN ... RETURN value END.","Always call with the schema name: <code>dbo.Name(args)</code>. Calling it without dbo fails.","To use a parameter's default, pass the keyword DEFAULT: <code>dbo.F(DEFAULT, 5)</code>. You cannot just leave it out.","Allowed inside: DECLARE, SET, IF, WHILE, CASE, SELECT that assigns to a variable.","Not allowed: INSERT/UPDATE/DELETE on real tables, TRY...CATCH, transactions, OUTPUT parameters.","Change with ALTER FUNCTION; remove with DROP FUNCTION.","Built-in scalar functions: LEN, UPPER, SUBSTRING, GETDATE, DATEDIFF, ROUND, ISNULL, CAST."],
+ m:"Scalar = one Single value. If it says RETURNS TABLE, it is not scalar.",
+ c:"CREATE FUNCTION dbo.GetGrade (@marks INT)\nRETURNS CHAR(1)\nAS BEGIN\n  DECLARE @g CHAR(1);\n  IF @marks >= 75 SET @g = 'A';\n  ELSE IF @marks >= 55 SET @g = 'B';\n  ELSE IF @marks >= 40 SET @g = 'C';\n  ELSE SET @g = 'F';\n  RETURN @g;\nEND;\nGO\nSELECT Name, dbo.GetGrade(Marks) AS Grade FROM Student;\nSELECT * FROM Student WHERE dbo.GetGrade(Marks) = 'A';"},
+{t:"Table-valued functions (inline and multi-statement)",
+ s:"A table-valued function (TVF) returns a whole table instead of one value. You use it in the FROM clause like a table, or like a view that accepts parameters.",
+ p:["<b>Inline TVF</b>: one RETURN (SELECT ...). No BEGIN/END, no table variable. Fast, because SQL Server expands it like a view.","<b>Multi-statement TVF</b>: you declare the returned table (<code>RETURNS @t TABLE (...)</code>), fill it with several statements, then RETURN.","Call it in FROM: <code>SELECT * FROM dbo.Passed(40)</code>. Do not use SELECT dbo.Passed(40).","Join it to other tables with CROSS APPLY or OUTER APPLY when the parameter comes from another table's column.","Like all functions, it cannot change real tables. It can only fill its own returned table variable.","Exam tip: inline = single statement, multi-statement = body with logic (IF, WHILE, several INSERTs into @t)."],
+ m:"Inline = one line of query (RETURNS TABLE AS RETURN). Multi = Make a table variable, then fill it.",
+ c:"-- inline\nCREATE FUNCTION dbo.Passed (@min INT)\nRETURNS TABLE\nAS RETURN (SELECT ID, Name, Marks FROM Student WHERE Marks >= @min);\nGO\nSELECT * FROM dbo.Passed(40);\n\n-- multi-statement\nCREATE FUNCTION dbo.StockStatus (@limit INT)\nRETURNS @t TABLE (Name VARCHAR(50), Qty INT, Status VARCHAR(10))\nAS BEGIN\n  INSERT INTO @t SELECT Name, Qty, 'LOW' FROM Product WHERE Qty < @limit;\n  INSERT INTO @t SELECT Name, Qty, 'OK'  FROM Product WHERE Qty >= @limit;\n  RETURN;\nEND;\nGO\nSELECT * FROM dbo.StockStatus(10);"},
+{t:"Aggregate functions and built-in functions",
+ s:"Aggregate functions squeeze many rows into one value. Built-in functions are ready-made helpers for text, numbers, dates and NULLs.",
+ p:["<b>Aggregates</b>: COUNT, SUM, AVG, MIN, MAX. They ignore NULL, except COUNT(*) which counts all rows. COUNT(col) skips NULLs.","Use them with GROUP BY, and filter their result with HAVING (never WHERE).","<b>User-defined aggregates</b> are not written in plain T-SQL (SQL Server needs a CLR assembly; Oracle uses ODCIAggregate). In exams, write a scalar function that runs the aggregate instead.","<b>String</b>: LEN, UPPER, LOWER, LTRIM, RTRIM, SUBSTRING, REPLACE, CONCAT.","<b>Math</b>: ROUND, CEILING, FLOOR, ABS, POWER.","<b>Date</b>: GETDATE, DATEADD, DATEDIFF, YEAR, MONTH, FORMAT.","<b>NULL handling</b>: ISNULL(a,b), COALESCE(a,b,c), NULLIF(a,b).","<b>Convert</b>: CAST(x AS INT), CONVERT(INT, x)."],
+ m:"COUNT(*) counts rows, COUNT(col) counts non-NULL values.",
+ c:"SELECT COUNT(*) AS AllRows, COUNT(Email) AS WithEmail,\n       SUM(Marks) AS Total, AVG(Marks * 1.0) AS Average,\n       MIN(Marks) AS Lowest, MAX(Marks) AS Highest\nFROM Student;\n\nSELECT UPPER(Name), LEN(Name), ISNULL(Email, 'none'),\n       DATEDIFF(YEAR, DOB, GETDATE()) AS Age\nFROM Student;\n\n-- aggregate wrapped in a scalar function\nCREATE FUNCTION dbo.DeptAvg (@d INT) RETURNS DECIMAL(5,2) AS\nBEGIN\n  RETURN (SELECT AVG(Marks * 1.0) FROM Student WHERE DeptID = @d);\nEND;"},
+{t:"Views",
+ s:"A view is a saved SELECT query that you treat like a virtual table. It stores the query, not the data. Every time you read the view, the query runs on the real tables.",
+ p:["Create: <code>CREATE VIEW v AS SELECT ...</code>. Change: ALTER VIEW. Remove: DROP VIEW.","<b>Why use views</b>: hide columns for security, simplify long joins, give users a stable shape (logical data independence).","You can SELECT from a view like a table, and join it.","<b>Updatable view</b>: usually only if it is based on one table and has no DISTINCT, GROUP BY, aggregates or TOP. Then INSERT/UPDATE/DELETE pass through to the table.","<b>WITH CHECK OPTION</b>: stops an INSERT or UPDATE through the view that would make the row disappear from the view.","<b>WITH SCHEMABINDING</b>: prevents changing the underlying tables in ways that break the view. Needed for an indexed view.","<b>Indexed (materialized) view</b>: the result is physically stored, so reads are faster but writes cost more.","ORDER BY is not allowed inside a view unless TOP is used. Order when you SELECT from it.","Views are also the external level of the 3-schema architecture."],
+ m:"View = a window, not a copy. You see the data, you do not store it.",
+ c:"CREATE VIEW vw_ITStudents\nAS\nSELECT s.ID, s.Name, s.Marks\nFROM Student s JOIN Department d ON s.DeptID = d.DeptID\nWHERE d.Name = 'IT'\nWITH CHECK OPTION;\nGO\nSELECT * FROM vw_ITStudents WHERE Marks > 60;\nALTER VIEW vw_ITStudents AS SELECT ID, Name FROM Student WHERE DeptID = 1;\nDROP VIEW vw_ITStudents;"},
+{t:"Cascade and referential actions",
+ s:"When a parent row is deleted or its key is changed, what should happen to the child rows that point to it? Referential actions on a foreign key decide that.",
+ p:["<b>NO ACTION</b> (default): the delete or update is refused with an error if children exist.","<b>CASCADE</b>: the change flows down. Delete a parent and its children are deleted; update the key and the children's foreign keys update too.","<b>SET NULL</b>: children's foreign key becomes NULL (the column must allow NULL).","<b>SET DEFAULT</b>: children's foreign key becomes the column's DEFAULT value.","Syntax: <code>FOREIGN KEY (c) REFERENCES p(id) ON DELETE CASCADE ON UPDATE CASCADE</code>.","Oracle supports only ON DELETE CASCADE and ON DELETE SET NULL (no ON UPDATE action).","Add it later with ALTER TABLE ... ADD CONSTRAINT ... FOREIGN KEY ...","To drop a parent table in SQL Server you must first drop the foreign key or the child table. In Oracle: <code>DROP TABLE p CASCADE CONSTRAINTS</code>.","Careful: CASCADE can delete a lot of rows silently."],
+ m:"Cascade = waterfall: what happens to the parent flows down to the children.",
+ c:"CREATE TABLE Dept (DeptID INT PRIMARY KEY, Name VARCHAR(40));\nCREATE TABLE Student (\n  ID INT PRIMARY KEY,\n  Name VARCHAR(50),\n  DeptID INT NULL,\n  CONSTRAINT fk_dept FOREIGN KEY (DeptID) REFERENCES Dept(DeptID)\n    ON DELETE SET NULL\n    ON UPDATE CASCADE\n);\n-- delete Dept 1: its students keep existing with DeptID = NULL\nDELETE FROM Dept WHERE DeptID = 1;"},
+{t:"Cursors",
+ s:"A cursor lets you go through query results one row at a time, like a finger moving down a list. Use it only when a normal set-based query cannot do the job.",
+ p:["Lifecycle: DECLARE, OPEN, FETCH NEXT, loop, CLOSE, DEALLOCATE.","Loop while @@FETCH_STATUS = 0.","Always fetch once before the loop and again at the end of each loop.","Cursors are slow on big tables; prefer one UPDATE or SELECT when possible."],
+ m:"D-O-F-C-D: Declare, Open, Fetch, Close, Deallocate. 'Do Open Free Cages, Dude.'",
+ c:"DECLARE @name VARCHAR(50), @marks INT;\nDECLARE c CURSOR FOR SELECT Name, Marks FROM Student;\nOPEN c;\nFETCH NEXT FROM c INTO @name, @marks;\nWHILE @@FETCH_STATUS = 0\nBEGIN\n  PRINT @name + ' - ' + CAST(@marks AS VARCHAR(10));\n  FETCH NEXT FROM c INTO @name, @marks;\nEND;\nCLOSE c;\nDEALLOCATE c;"},
+{t:"Triggers",
+ s:"A trigger is code that runs by itself when a table is changed (INSERT, UPDATE or DELETE). Use it for auditing and enforcing rules.",
+ p:["<b>AFTER trigger</b>: runs after the change happened.","<b>INSTEAD OF trigger</b>: runs in place of the change (can cancel a delete).","Special tables in SQL Server: <b>inserted</b> (new rows) and <b>deleted</b> (old rows). An UPDATE fills both.","A trigger fires once per statement in SQL Server, so a multi-row INSERT gives many rows in inserted.","Oracle: FOR EACH ROW with :OLD and :NEW; SQL Server has no per-row trigger."],
+ m:"After = Audit after the fact. Instead of = Intercept first. inserted = In, deleted = Dead (old).",
+ c:"CREATE TRIGGER trg_Audit ON Product\nAFTER UPDATE\nAS BEGIN\n  INSERT INTO PriceLog (ProductID, OldPrice, NewPrice)\n  SELECT d.ProductID, d.Price, i.Price\n  FROM deleted d JOIN inserted i ON d.ProductID = i.ProductID;\nEND;"},
+{t:"Transactions and ACID",
+ s:"A transaction is a group of steps that must all succeed or all fail, such as moving money between two accounts.",
+ p:["<b>Atomicity</b>: all or nothing.","<b>Consistency</b>: the database goes from one valid state to another.","<b>Isolation</b>: transactions do not disturb each other.","<b>Durability</b>: once committed, the change survives a crash.","Commands: BEGIN TRAN, COMMIT, ROLLBACK, SAVEPOINT.","Wrap risky code in BEGIN TRY ... END TRY BEGIN CATCH ... ROLLBACK ... END CATCH."],
+ m:"ACID = All-or-nothing, Correct, Independent, Durable.",
+ c:"BEGIN TRY\n  BEGIN TRAN;\n  UPDATE Account SET Bal = Bal - 500 WHERE ID = 1;\n  UPDATE Account SET Bal = Bal + 500 WHERE ID = 2;\n  COMMIT;\nEND TRY\nBEGIN CATCH\n  ROLLBACK;\nEND CATCH;"},
+{t:"Transactions in practice (COMMIT, ROLLBACK, SAVEPOINT, isolation)",
+ s:"Beyond ACID, you need to know how to write a transaction, undo part of it, and how isolation levels control what other users can see.",
+ p:["SQL Server runs in <b>auto-commit</b> mode by default: each statement is its own transaction. BEGIN TRAN starts an explicit one.","<b>COMMIT</b> saves all changes. <b>ROLLBACK</b> undoes everything since BEGIN TRAN.","<b>SAVE TRAN name</b> sets a savepoint; <b>ROLLBACK TRAN name</b> undoes back to it only. Oracle: SAVEPOINT name; ROLLBACK TO name.","<b>@@TRANCOUNT</b> shows how many transactions are open. Check it before ROLLBACK in a CATCH block.","<b>SET XACT_ABORT ON</b>: any runtime error rolls the whole transaction back automatically.","<b>Dirty read</b>: reading uncommitted data of another transaction. <b>Non-repeatable read</b>: the same row changes between two reads. <b>Phantom</b>: new rows appear between two reads.","<b>Isolation levels</b> (weakest to strongest): READ UNCOMMITTED, READ COMMITTED (default), REPEATABLE READ, SNAPSHOT, SERIALIZABLE.","Stronger isolation means fewer anomalies but more locking and waiting.","DDL such as TRUNCATE and DROP is rolled back in SQL Server inside a transaction but auto-commits in Oracle."],
+ m:"Isolation ladder: Uncommitted (dirty) < Committed < Repeatable < Serializable (safest). Each step blocks one more anomaly.",
+ c:"BEGIN TRAN;\n  UPDATE Account SET Bal = Bal - 500 WHERE ID = 1;\n  SAVE TRAN afterDebit;\n  UPDATE Account SET Bal = Bal + 500 WHERE ID = 99;   -- wrong account\n  IF @@ROWCOUNT = 0\n    ROLLBACK TRAN afterDebit;      -- undo only the credit\nCOMMIT;\n\nSET TRANSACTION ISOLATION LEVEL SERIALIZABLE;"},
+{t:"TRY...CATCH and error handling",
+ s:"TRY...CATCH lets your code handle an error instead of crashing. Put risky statements in TRY. If one fails, SQL Server jumps to CATCH, where you can roll back and report the problem.",
+ p:["Shape: <code>BEGIN TRY ... END TRY BEGIN CATCH ... END CATCH</code>. The CATCH must come right after END TRY.","Error functions (valid only inside CATCH): ERROR_NUMBER(), ERROR_MESSAGE(), ERROR_SEVERITY(), ERROR_STATE(), ERROR_LINE(), ERROR_PROCEDURE().","<b>RAISERROR</b>(msg, severity, state) raises your own error. <b>THROW 50001, 'msg', 1</b> is the newer way; THROW alone inside CATCH re-throws the original error.","<b>XACT_STATE()</b>: 1 = transaction can commit, -1 = doomed (must roll back), 0 = no transaction.","Pattern: BEGIN TRAN in TRY, COMMIT at the end of TRY, ROLLBACK in CATCH (check @@TRANCOUNT first).","TRY...CATCH does not catch syntax or name-resolution errors in the same batch, or connection-killing errors.","Oracle equivalent: <code>EXCEPTION WHEN OTHERS THEN ...</code>, with SQLCODE and SQLERRM. Named ones: NO_DATA_FOUND, TOO_MANY_ROWS, ZERO_DIVIDE.","Procedures can use TRY...CATCH. Functions cannot."],
+ m:"Try it, Catch it, Rollback it. Error info only lives inside CATCH.",
+ c:"CREATE PROCEDURE TransferMoney @from INT, @to INT, @amt DECIMAL(10,2)\nAS BEGIN\n  BEGIN TRY\n    BEGIN TRAN;\n    UPDATE Account SET Bal = Bal - @amt WHERE ID = @from;\n    UPDATE Account SET Bal = Bal + @amt WHERE ID = @to;\n    COMMIT;\n  END TRY\n  BEGIN CATCH\n    IF @@TRANCOUNT > 0 ROLLBACK;\n    PRINT 'Failed: ' + ERROR_MESSAGE();\n    THROW;   -- optional: pass the error to the caller\n  END CATCH\nEND;\n\n-- Oracle\n-- EXCEPTION WHEN NO_DATA_FOUND THEN DBMS_OUTPUT.PUT_LINE('No rows');"},
+{t:"Indexes and other constraints",
+ s:"An index is like a book's index: it helps the database find rows quickly without reading the whole table. Constraints are rules written into the table.",
+ p:["<b>Clustered index</b>: sorts the table rows themselves. Only one per table. A primary key creates one by default.","<b>Non-clustered index</b>: a separate lookup structure that points to rows. Many allowed.","Indexes speed up SELECT, WHERE and JOIN but slow down INSERT, UPDATE and DELETE and use space.","<b>UNIQUE</b>: no duplicates, but NULL is allowed (once in SQL Server). <b>NOT NULL</b>: value required.","<b>CHECK</b>: a condition on the value, for example Marks BETWEEN 0 AND 100. <b>DEFAULT</b>: value used when none is given.","<b>CASE</b> expression gives if-else inside a query.","Name your constraints (CONSTRAINT ck_marks CHECK ...) so error messages and ALTER TABLE are clear."],
+ m:"Clustered = the book itself in order (one). Non-clustered = the index pages at the back (many).",
+ c:"CREATE TABLE Student (\n  ID INT PRIMARY KEY,\n  Email VARCHAR(80) UNIQUE,\n  Marks INT CONSTRAINT ck_marks CHECK (Marks BETWEEN 0 AND 100),\n  Status VARCHAR(10) DEFAULT 'Active'\n);\nCREATE NONCLUSTERED INDEX ix_marks ON Student (Marks);\n\nSELECT Name,\n  CASE WHEN Marks >= 75 THEN 'Distinction'\n       WHEN Marks >= 40 THEN 'Pass'\n       ELSE 'Fail' END AS Result\nFROM Student;"},
+{t:"Association rules (market basket)",
+ s:"Association rules find items bought together, for example Bread then Butter. They come from data mining.",
+ p:["<b>Support(A)</b> = transactions with A / total transactions.","<b>Confidence(A then B)</b> = support(A and B) / support(A).","<b>Lift</b> = confidence / support(B). Above 1 means a real positive link.","<b>Naive</b>: count every possible itemset.","<b>Improved naive</b>: count only itemsets that appear in the data.","<b>Apriori</b>: if an itemset is below minimum support, all bigger sets containing it are pruned."],
+ m:"Support = how popular. Confidence = how reliable. Lift = better than chance? Apriori = A-priori knowledge: drop infrequent sets early.",
+ c:null}
+];
+
+var CARDS=[
+["What is a DBMS?","Software that stores, manages, protects and lets users query a database (SQL Server, Oracle, MySQL)."],
+["Three levels of the 3-schema architecture?","External (user views), conceptual (logical design), internal (physical storage)."],
+["Logical vs physical data independence?","Logical: change the conceptual schema without changing views. Physical: change storage without changing the conceptual schema."],
+["OLTP vs OLAP?","OLTP: many small current transactions. OLAP: big analytical queries over historical data."],
+["Candidate key vs primary key?","A candidate key is any minimal unique column set. The primary key is the one chosen, and it is NOT NULL."],
+["Entity vs referential integrity?","Entity: primary key is never NULL. Referential: foreign key must match an existing parent key or be NULL."],
+["How to map a 1:M relationship?","Put the foreign key on the many side."],
+["How to map an M:N relationship?","Make a new table with both keys. Together they are the composite primary key."],
+["How to map a multivalued attribute?","A new table: owner's key plus the value."],
+["Primary key of a weak entity table?","The owner's key plus the weak entity's partial key."],
+["Disjoint vs overlapping specialization?","Disjoint: a member is in at most one subtype. Overlapping: it can be in several."],
+["1NF, 2NF, 3NF in one line each?","1NF: atomic values. 2NF: no partial dependency. 3NF: no transitive dependency."],
+["DELETE vs TRUNCATE vs DROP?","DELETE: some or all rows, can use WHERE. TRUNCATE: all rows, keeps table. DROP: removes the table."],
+["WHERE vs HAVING?","WHERE filters rows before grouping. HAVING filters groups after GROUP BY."],
+["SQL logical run order of a SELECT?","FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY."],
+["UNION vs UNION ALL?","UNION removes duplicates. UNION ALL keeps them and is faster."],
+["Inner vs left join?","Inner: only matches. Left: all left rows, NULLs where no match."],
+["How to find rows with no match in another table?","LEFT JOIN then WHERE right.key IS NULL (or NOT EXISTS)."],
+["Procedure vs function?","Procedure: EXEC, can change data, OUTPUT params. Function: returns a value, used in queries, cannot change real tables."],
+["Three kinds of user-defined function in SQL Server?","Scalar, inline table-valued, multi-statement table-valued."],
+["Cursor lifecycle?","DECLARE, OPEN, FETCH NEXT, loop on @@FETCH_STATUS = 0, CLOSE, DEALLOCATE."],
+["AFTER vs INSTEAD OF trigger?","AFTER runs after the change. INSTEAD OF replaces the change."],
+["What are the inserted and deleted tables?","Temporary trigger tables: inserted holds new rows, deleted holds old rows. UPDATE fills both."],
+["What does ACID stand for?","Atomicity, Consistency, Isolation, Durability."],
+["Formula for support and confidence?","Support(A) = count(A) / total. Confidence(A to B) = support(A and B) / support(A)."],
+["What does Apriori prune?","Any itemset containing an infrequent subset (below minimum support)."],
+["Why does AVG of an INT column look wrong in SQL Server?","It returns an INT and truncates. Use AVG(col * 1.0)."],
+["T-SQL vs Oracle PL/SQL assignment?","T-SQL: SET @x = 5. Oracle: x := 5."],
+["How do you call a scalar user-defined function?","With the schema name: SELECT dbo.GetGrade(Marks). It must RETURN one value."],
+["How do you use a default parameter value of a scalar function?","Pass the keyword DEFAULT when calling: dbo.F(DEFAULT, 5)."],
+["Inline vs multi-statement table-valued function?","Inline: RETURNS TABLE AS RETURN (SELECT). Multi: declares RETURNS @t TABLE, fills it in a BEGIN...END body."],
+["How do you call a table-valued function?","In the FROM clause: SELECT * FROM dbo.F(40)."],
+["What can a function not do?","Change real tables, use transactions or TRY...CATCH, or have OUTPUT parameters."],
+["COUNT(*) vs COUNT(col)?","COUNT(*) counts all rows. COUNT(col) counts non-NULL values only."],
+["What is a view?","A saved SELECT that acts as a virtual table. It stores the query, not the data."],
+["Why use a view?","Security (hide columns), simplicity (hide joins), logical data independence."],
+["What does WITH CHECK OPTION do?","Stops inserts or updates through the view that would produce rows the view cannot show."],
+["When is a view updatable?","Usually when based on one table with no DISTINCT, GROUP BY, aggregates or TOP."],
+["Referential actions for a foreign key?","NO ACTION (default), CASCADE, SET NULL, SET DEFAULT."],
+["What does ON DELETE CASCADE do?","Deleting a parent row automatically deletes its child rows."],
+["What does ON DELETE SET NULL need?","The foreign key column must allow NULL."],
+["Shape of TRY...CATCH?","BEGIN TRY ... END TRY BEGIN CATCH ... END CATCH, with CATCH directly after END TRY."],
+["Name the error functions usable in CATCH.","ERROR_NUMBER, ERROR_MESSAGE, ERROR_SEVERITY, ERROR_STATE, ERROR_LINE, ERROR_PROCEDURE."],
+["RAISERROR vs THROW?","Both raise errors. THROW is newer; THROW alone inside CATCH re-throws the original error."],
+["What does XACT_STATE() return?","1 can commit, -1 must roll back, 0 no active transaction."],
+["What is a SAVEPOINT for?","To roll back part of a transaction. SQL Server: SAVE TRAN / ROLLBACK TRAN name. Oracle: SAVEPOINT / ROLLBACK TO."],
+["Default isolation level in SQL Server?","READ COMMITTED."],
+["Dirty read vs phantom read?","Dirty: reading uncommitted data. Phantom: new rows appear between two reads of the same query."],
+["Clustered vs non-clustered index?","Clustered sorts the table rows (one per table). Non-clustered is a separate structure (many allowed)."]
+];
+
+var QUIZ=[
+["Which level of the 3-schema architecture describes how data is physically stored?",["External","Conceptual","Internal","Logical"],2,"The internal level covers files, indexes and storage."],
+["Which key is a minimal set of columns that uniquely identifies a row?",["Super key","Candidate key","Foreign key","Composite key"],1,"Super keys can have extra columns; a candidate key is minimal."],
+["In a 1:M relationship the foreign key goes on:",["The one side","The many side","A new table","Both sides"],1,"The many side stores the parent's key."],
+["An M:N relationship is mapped to:",["A foreign key on the left","A foreign key on the right","A new table with both keys","A view"],2,"The new table's primary key is the combination of both foreign keys."],
+["A table with a column depending on only part of a composite key violates:",["1NF","2NF","3NF","ACID"],1,"That is a partial dependency, which 2NF forbids."],
+["Which command removes all rows quickly but keeps the table?",["DELETE","DROP","TRUNCATE","REMOVE"],2,"TRUNCATE empties the table; DROP removes it."],
+["Which clause filters groups?",["WHERE","GROUP BY","HAVING","ORDER BY"],2,"HAVING runs after GROUP BY."],
+["Which runs first in a SELECT?",["SELECT","WHERE","FROM","ORDER BY"],2,"FROM is the first logical step."],
+["Which join returns all rows of the left table even without a match?",["INNER","LEFT","CROSS","SELF"],1,"LEFT JOIN keeps every left row."],
+["Which operator keeps duplicate rows when combining two queries?",["UNION","UNION ALL","INTERSECT","EXCEPT"],1,"UNION ALL does not remove duplicates."],
+["A cross join of a 4-row and a 5-row table returns:",["9 rows","20 rows","5 rows","4 rows"],1,"Every row pairs with every row: 4 x 5."],
+["Which can have OUTPUT parameters in SQL Server?",["Scalar function","Inline function","Stored procedure","View"],2,"Procedures support OUTPUT; functions do not."],
+["Which statement about functions is true?",["They are run with EXEC","They can be used inside SELECT","They can INSERT into real tables","They accept OUTPUT parameters"],1,"Functions return values for use in queries and cannot modify real tables."],
+["Correct order of a cursor?",["OPEN, DECLARE, FETCH, CLOSE","DECLARE, OPEN, FETCH, CLOSE, DEALLOCATE","DECLARE, FETCH, OPEN, DEALLOCATE","OPEN, FETCH, DECLARE, CLOSE"],1,"Declare, Open, Fetch, Close, Deallocate."],
+["Which special table holds new rows in a SQL Server trigger?",["new","deleted","inserted","current"],2,"inserted has the new rows; deleted has the old ones."],
+["Which trigger type can replace the original operation?",["AFTER","INSTEAD OF","BEFORE ROW","FOR EACH ROW"],1,"INSTEAD OF runs in place of the INSERT/UPDATE/DELETE."],
+["In ACID, the 'A' means:",["Accuracy","Atomicity","Availability","Auditing"],1,"All steps succeed or none do."],
+["Support of item A is calculated as:",["count(A and B) / count(A)","count(A) / total transactions","confidence / lift","count(A) x total"],1,"Support is the fraction of transactions containing the item."],
+["Apriori improves on naive counting by:",["Sorting items","Pruning supersets of infrequent itemsets","Using indexes","Deleting transactions"],1,"If a subset is infrequent, any superset is too."],
+["In SQL Server, AVG of integer marks 70, 71, 72 (INT column) returns:",["71.00","71","70.5","72"],1,"AVG on INT returns INT, so you get 71. Multiply by 1.0 for decimals."],
+["How do you correctly call a scalar function GetGrade?",["EXEC GetGrade 70","SELECT GetGrade(70)","SELECT dbo.GetGrade(70)","CALL GetGrade(70)"],2,"Scalar functions need the schema prefix and are used in queries, not run with EXEC."],
+["How do you call a table-valued function Passed?",["SELECT dbo.Passed(40)","SELECT * FROM dbo.Passed(40)","EXEC dbo.Passed 40","CALL Passed(40)"],1,"A table-valued function goes in the FROM clause."],
+["Which is true of an inline table-valued function?",["It has BEGIN...END and a table variable","It returns one value","It is one RETURN (SELECT ...) statement","It can INSERT into real tables"],2,"Inline = a single SELECT after RETURN. Multi-statement ones use a table variable."],
+["Where do you declare the returned table?",["Inline TVF","Multi-statement TVF","Scalar function","View"],1,"Multi-statement TVFs use RETURNS @t TABLE (...)."],
+["COUNT(*) vs COUNT(Email) when some emails are NULL:",["Same result","COUNT(*) is larger or equal","COUNT(Email) is larger","Both ignore NULL"],1,"COUNT(*) counts all rows; COUNT(Email) skips NULLs."],
+["A view stores:",["A copy of the data","The query definition","Only the indexes","The result forever"],1,"A normal view stores only its SELECT. Indexed views are the exception."],
+["Which is NOT usually allowed in a plain view?",["JOIN","WHERE","ORDER BY without TOP","Column alias"],2,"ORDER BY in a view requires TOP (or OFFSET); order when selecting from the view."],
+["What does WITH CHECK OPTION do?",["Checks syntax","Blocks changes through the view that would leave the view's rows","Encrypts the view","Makes the view indexed"],1,"Rows inserted or updated through the view must still satisfy its WHERE."],
+["Default action when you delete a parent row that has children?",["CASCADE","SET NULL","NO ACTION (error)","SET DEFAULT"],2,"By default the delete is refused if child rows reference it."],
+["ON DELETE SET NULL requires the foreign key column to:",["Be a primary key","Allow NULL","Be unique","Be an INT"],1,"If the column is NOT NULL, SET NULL cannot work."],
+["Which Oracle statement drops a parent table and its foreign keys?",["DROP TABLE p FORCE","DROP TABLE p CASCADE CONSTRAINTS","DELETE TABLE p","TRUNCATE CASCADE p"],1,"CASCADE CONSTRAINTS removes the referencing foreign keys."],
+["Error functions like ERROR_MESSAGE() work:",["Anywhere","Only inside CATCH","Only inside TRY","Only in functions"],1,"They return values only while handling an error in a CATCH block."],
+["Which can contain TRY...CATCH?",["Scalar function","Inline TVF","Stored procedure","View"],2,"Procedures can; functions and views cannot."],
+["What does XACT_STATE() = -1 mean?",["No transaction","Can commit","Transaction is doomed and must roll back","Savepoint set"],2,"An uncommittable transaction can only be rolled back."],
+["Which SQL Server command rolls back to a savepoint?",["ROLLBACK TO name","ROLLBACK TRAN name","UNDO name","REVERT name"],1,"SQL Server: SAVE TRAN name, then ROLLBACK TRAN name. Oracle uses ROLLBACK TO."],
+["The default isolation level in SQL Server is:",["READ UNCOMMITTED","READ COMMITTED","REPEATABLE READ","SERIALIZABLE"],1,"READ COMMITTED prevents dirty reads only."],
+["Reading another transaction's uncommitted data is called a:",["Phantom read","Dirty read","Lost update","Deadlock"],1,"READ UNCOMMITTED allows dirty reads."],
+["How many clustered indexes can a table have?",["One","Two","As many as columns","None"],0,"The rows can be sorted in only one order."],
+["Which constraint allows only values like 0 to 100?",["UNIQUE","DEFAULT","CHECK","FOREIGN KEY"],2,"CHECK (Marks BETWEEN 0 AND 100)."]
+];
+
+var SHEET=[
+{h:"Create and change tables",c:"CREATE TABLE t (id INT PRIMARY KEY, name VARCHAR(50) NOT NULL, dept INT,\n  FOREIGN KEY (dept) REFERENCES dept(id));\nALTER TABLE t ADD email VARCHAR(80);\nALTER TABLE t DROP COLUMN email;\nDROP TABLE t;   TRUNCATE TABLE t;"},
+{h:"Insert, update, delete",c:"INSERT INTO t VALUES (1,'Ann',10);\nINSERT INTO t (id,name) VALUES (2,'Bob');\nINSERT INTO t2 SELECT * FROM t;\nUPDATE t SET name='Ann K' WHERE id=1;\nDELETE FROM t WHERE id=2;"},
+{h:"Select patterns",c:"SELECT DISTINCT dept FROM t;\nSELECT TOP 3 * FROM t ORDER BY marks DESC;\nSELECT * FROM t WHERE name LIKE 'A%' AND dept IN (10,20)\n  AND marks BETWEEN 40 AND 80 AND email IS NOT NULL;\nSELECT dept, COUNT(*) FROM t GROUP BY dept HAVING COUNT(*) > 2;"},
+{h:"Joins",c:"SELECT * FROM a INNER JOIN b ON a.id = b.a_id;\nSELECT * FROM a LEFT  JOIN b ON a.id = b.a_id;\nSELECT * FROM a RIGHT JOIN b ON a.id = b.a_id;\nSELECT * FROM a FULL  JOIN b ON a.id = b.a_id;\nSELECT * FROM a CROSS JOIN b;\nSELECT e.name, m.name FROM emp e JOIN emp m ON e.mgr = m.id;  -- self join"},
+{h:"Set operators and subqueries",c:"SELECT c FROM a UNION SELECT c FROM b;       -- also UNION ALL, INTERSECT, EXCEPT\nSELECT * FROM t WHERE marks > (SELECT AVG(marks*1.0) FROM t);\nSELECT * FROM t WHERE dept IN (SELECT id FROM dept WHERE name='IT');\nSELECT * FROM a WHERE EXISTS (SELECT 1 FROM b WHERE b.a_id = a.id);"},
+{h:"Procedure",c:"CREATE PROCEDURE GetStudent @id INT, @name VARCHAR(50) OUTPUT\nAS BEGIN\n  SELECT @name = name FROM Student WHERE id = @id;\nEND;\nGO\nDECLARE @n VARCHAR(50);\nEXEC GetStudent 1, @n OUTPUT;\nSELECT @n;"},
+{h:"Functions",c:"-- scalar\nCREATE FUNCTION dbo.Sq(@x INT) RETURNS INT AS BEGIN RETURN @x*@x; END;\n-- inline table-valued\nCREATE FUNCTION dbo.Passed(@m INT) RETURNS TABLE AS\n  RETURN (SELECT * FROM Student WHERE marks >= @m);\n-- multi-statement table-valued\nCREATE FUNCTION dbo.Low(@n INT) RETURNS @t TABLE (id INT, qty INT) AS\nBEGIN\n  INSERT @t SELECT id, qty FROM Product WHERE qty < @n;\n  RETURN;\nEND;"},
+{h:"Cursor",c:"DECLARE @n VARCHAR(50);\nDECLARE c CURSOR FOR SELECT name FROM Student;\nOPEN c;  FETCH NEXT FROM c INTO @n;\nWHILE @@FETCH_STATUS = 0 BEGIN\n  PRINT @n;  FETCH NEXT FROM c INTO @n;\nEND;\nCLOSE c;  DEALLOCATE c;"},
+{h:"Trigger",c:"CREATE TRIGGER trg ON Student AFTER INSERT AS\nBEGIN\n  INSERT INTO Log (sid, at) SELECT id, GETDATE() FROM inserted;\nEND;\n-- INSTEAD OF DELETE: block deletes\nCREATE TRIGGER trg2 ON Student INSTEAD OF DELETE AS\nBEGIN PRINT 'Delete not allowed'; END;"},
+{h:"Transaction and error handling",c:"BEGIN TRY\n  BEGIN TRAN;\n  -- statements\n  COMMIT;\nEND TRY\nBEGIN CATCH\n  IF @@TRANCOUNT > 0 ROLLBACK;\n  PRINT ERROR_MESSAGE();   -- also ERROR_NUMBER(), ERROR_LINE()\n  -- THROW;   re-raise to the caller\nEND CATCH;\n\nBEGIN TRAN;  SAVE TRAN sp1;  ROLLBACK TRAN sp1;  COMMIT;"},
+{h:"Views",c:"CREATE VIEW vw AS SELECT ID, Name FROM Student WHERE Marks >= 40 WITH CHECK OPTION;\nSELECT * FROM vw;\nALTER VIEW vw AS SELECT ID, Name, Marks FROM Student;\nDROP VIEW vw;"},
+{h:"Foreign key with cascade",c:"ALTER TABLE Student ADD CONSTRAINT fk_dept\n  FOREIGN KEY (DeptID) REFERENCES Dept(DeptID)\n  ON DELETE CASCADE      -- or SET NULL / SET DEFAULT / NO ACTION\n  ON UPDATE CASCADE;\nALTER TABLE Student DROP CONSTRAINT fk_dept;"},
+{h:"Calling functions",c:"SELECT dbo.GetGrade(70);                 -- scalar\nSELECT dbo.GetBill(DEFAULT, 3);          -- use default parameter\nSELECT * FROM dbo.Passed(40);            -- table-valued\nSELECT s.Name, p.* FROM Student s\n  CROSS APPLY dbo.Passed(s.Marks) p;     -- per-row call\nDROP FUNCTION dbo.GetGrade;"}
+];
+var DIFF=[["","SQL Server (T-SQL)","Oracle (PL/SQL)"],["Variable","DECLARE @x INT; SET @x = 5","x NUMBER; x := 5;"],["Print","PRINT 'hi'","DBMS_OUTPUT.PUT_LINE('hi');"],["Row count","@@ROWCOUNT","SQL%ROWCOUNT"],["Trigger rows","inserted / deleted tables","FOR EACH ROW with :NEW / :OLD"],["Run procedure","EXEC p","EXECUTE p or CALL p"],["Top rows","SELECT TOP 5","FETCH FIRST 5 ROWS ONLY"]];
+
+// ---------- STORAGE (safe) ----------
+var done={};
+try{done=JSON.parse(localStorage.getItem("adbms_done")||"{}")}catch(e){done={}}
+function saveDone(){try{localStorage.setItem("adbms_done",JSON.stringify(done))}catch(e){}}
+function $(id){return document.getElementById(id)}
+
+// ---------- TABS ----------
+var tabs=document.querySelectorAll(".tabs button");
+function show(v){
+  tabs.forEach(function(b){b.setAttribute("aria-selected",b.dataset.view===v)});
+  document.querySelectorAll(".view").forEach(function(s){s.classList.toggle("on",s.id===v)});
+  window.scrollTo(0,0);
+}
+tabs.forEach(function(b){b.onclick=function(){show(b.dataset.view)}});
+
+// ---------- LEARN ----------
+var cur=0;
+function progress(){
+  var n=TOPICS.filter(function(_,i){return done[i]}).length;
+  $("progText").textContent=n+" of "+TOPICS.length+" topics done";
+  $("progBar").style.width=(100*n/TOPICS.length)+"%";
+}
+function renderToc(){
+  var t=$("toc");t.innerHTML="";
+  TOPICS.forEach(function(tp,i){
+    var b=document.createElement("button");
+    b.className=i===cur?"cur":"";
+    var k=document.createElement("span");k.className="tick";k.textContent=done[i]?"✓":"";
+    var l=document.createElement("span");l.textContent=(i+1)+". "+tp.t;
+    b.appendChild(k);b.appendChild(l);
+    b.onclick=function(){cur=i;renderLesson();renderToc();window.scrollTo(0,0)};
+    t.appendChild(b);
+  });
+}
+function renderLesson(){
+  var tp=TOPICS[cur],a=$("lesson");
+  var h="<h2>"+(cur+1)+". "+tp.t+"</h2><p class='lead'>"+tp.s+"</p>";
+  h+="<div class='sec'><h3>Key points</h3><ul>"+tp.p.map(function(x){return "<li>"+x+"</li>"}).join("")+"</ul></div>";
+  if(tp.m)h+="<div class='trick'><b>Memory trick:</b> "+tp.m+"</div>";
+  if(tp.c)h+="<div class='sec'><h3>Example</h3><pre id='code'></pre></div>";
+  h+="<div class='nav2'><button class='btn' id='pv'>Previous</button><button class='btn "+(done[cur]?"done":"pri")+"' id='dn'>"+(done[cur]?"Done (tap to undo)":"Mark as done")+"</button><button class='btn' id='nx'>Next</button></div>";
+  a.innerHTML=h;
+  if(tp.c)$("code").textContent=tp.c;
+  $("pv").disabled=cur===0;$("nx").disabled=cur===TOPICS.length-1;
+  $("pv").onclick=function(){cur--;renderLesson();renderToc();window.scrollTo(0,0)};
+  $("nx").onclick=function(){cur++;renderLesson();renderToc();window.scrollTo(0,0)};
+  $("dn").onclick=function(){done[cur]=!done[cur];saveDone();progress();renderLesson();renderToc()};
+}
+
+// ---------- FLASHCARDS ----------
+var deck=CARDS.slice(),ci=0;
+function drawCard(){
+  $("fc").classList.remove("flip");
+  $("fcQ").textContent=deck[ci][0];
+  $("fcA").textContent=deck[ci][1];
+  $("fcCount").textContent="Card "+(ci+1)+" of "+deck.length;
+}
+function flip(){$("fc").classList.toggle("flip")}
+$("fc").onclick=flip;$("fcFlip").onclick=flip;
+$("fcNext").onclick=function(){ci=(ci+1)%deck.length;drawCard()};
+$("fcPrev").onclick=function(){ci=(ci-1+deck.length)%deck.length;drawCard()};
+$("fcShuf").onclick=function(){
+  for(var i=deck.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=deck[i];deck[i]=deck[j];deck[j]=x}
+  ci=0;drawCard();
+};
+document.addEventListener("keydown",function(e){
+  if(!$("cards").classList.contains("on"))return;
+  if(e.key===" "){e.preventDefault();flip()}
+  else if(e.key==="ArrowRight")$("fcNext").click();
+  else if(e.key==="ArrowLeft")$("fcPrev").click();
+});
+
+// ---------- QUIZ ----------
+var qi=0,score=0,answered=false;
+function renderQ(){
+  var b=$("qbox");b.innerHTML="";
+  if(qi>=QUIZ.length){
+    var pct=Math.round(100*score/QUIZ.length);
+    b.innerHTML="<div class='score'>Score: "+score+" / "+QUIZ.length+" ("+pct+"%)</div><p>"+(pct>=80?"Great, you are exam ready on these.":pct>=50?"Good start. Re-read the topics you missed.":"Go through the Learn tab again, then retry.")+"</p>";
+    var r=document.createElement("button");r.className="btn pri";r.textContent="Try again";
+    r.onclick=function(){qi=0;score=0;renderQ()};b.appendChild(r);return;
+  }
+  var q=QUIZ[qi];answered=false;
+  var hd=document.createElement("div");hd.className="hint";hd.textContent="Question "+(qi+1)+" of "+QUIZ.length+"   |   Score "+score;b.appendChild(hd);
+  var t=document.createElement("h3");t.className="q";t.textContent=q[0];b.appendChild(t);
+  var why=document.createElement("div");
+  q[1].forEach(function(o,i){
+    var bt=document.createElement("button");bt.className="opt";bt.textContent=o;
+    bt.onclick=function(){
+      if(answered)return;answered=true;
+      var all=b.querySelectorAll(".opt");
+      all.forEach(function(x){x.disabled=true});
+      all[q[2]].classList.add("ok");
+      if(i===q[2])score++;else bt.classList.add("no");
+      why.className="why";why.textContent=(i===q[2]?"Correct. ":"Not quite. ")+q[3];
+      nx.style.display="inline-block";
+    };
+    b.appendChild(bt);
+  });
+  b.appendChild(why);
+  var nx=document.createElement("button");nx.className="btn pri";nx.style.display="none";nx.style.marginTop="14px";
+  nx.textContent=qi===QUIZ.length-1?"See score":"Next question";
+  nx.onclick=function(){qi++;renderQ()};
+  b.appendChild(nx);
+}
+
+// ---------- CHEAT SHEET ----------
+function renderSheet(){
+  var box=$("sheetBox");
+  SHEET.forEach(function(s){
+    var d=document.createElement("div");d.className="card";d.style.marginBottom="14px";
+    var h=document.createElement("h3");h.textContent=s.h;
+    var p=document.createElement("pre");p.textContent=s.c;
+    d.appendChild(h);d.appendChild(p);box.appendChild(d);
+  });
+  var d=document.createElement("div");d.className="card";
+  var h=document.createElement("h3");h.textContent="T-SQL vs Oracle PL/SQL (model paper Q4 uses Oracle)";d.appendChild(h);
+  var w=document.createElement("div");w.className="tw";var t=document.createElement("table");
+  DIFF.forEach(function(r,i){
+    var tr=document.createElement("tr");
+    r.forEach(function(c){var td=document.createElement(i?"td":"th");td.textContent=c;tr.appendChild(td)});
+    t.appendChild(tr);
+  });
+  w.appendChild(t);d.appendChild(w);box.appendChild(d);
+}
+
+renderToc();renderLesson();progress();drawCard();renderQ();renderSheet();
+</script>
+</body>
+</html>
